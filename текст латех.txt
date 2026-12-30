@@ -1,0 +1,616 @@
+\documentclass[oneside,a4paper,14pt]{extarticle}
+\usepackage[T1,T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[russian]{babel}
+
+% Корректная настройка полей
+\usepackage[a4paper, top=20mm, bottom=20mm, left=30mm, right=10mm]{geometry}
+
+\usepackage{textcomp}
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{amsmath, amsfonts, amsthm, amssymb}
+\usepackage[breaklinks]{hyperref}
+\usepackage{titlesec}
+
+
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{float} 
+
+
+% Пакеты для листингов кода
+\usepackage{listings}
+\usepackage{xcolor}
+
+% Настройка заголовков
+\titleformat{\section}{\normalsize\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+%Межстрочный интервал и абзацный отступ
+\renewcommand\baselinestretch{1.33}\normalsize
+\setlength{\parindent}{1.25cm}
+
+% --- Настройка подсветки синтаксиса кода ---
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.96,0.96,0.96}
+
+\lstdefinestyle{codeStyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\small,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2,
+    lineskip=2pt
+}
+\lstset{style=codeStyle}
+
+\begin{document}
+    \newpage\thispagestyle{empty}
+    \begin{center}
+        МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ\\
+        РОССИЙСКОЙ ФЕДЕРАЦИИ\\
+        ФЕДЕРАЛЬНОЕ ГОСУДАРСТВЕННОЕ БЮДЖЕТНОЕ\\
+        ОБРАЗОВАТЕЛЬНОЕ\\
+        УЧРЕЖДЕНИЕ ВЫСШЕГО ОБРАЗОВАНИЯ\\
+        «ВЯТСКИЙ ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ»\\
+        Институт математики и информационных систем\\
+        Факультет автоматики и вычислительной техники\\
+        Кафедра электронных вычислительных машин
+    \end{center}
+    \vspace{20mm}
+     
+    \begin{center}
+        Отчёт по лабораторной работе №3\\
+        по дисциплине\\
+        <<Программирование>>\\
+    \end{center}
+    \vspace{48mm}
+     
+    Выполнил студент гр. ИВТб-1306-06-00 \hspace{10mm} \rule[-0.5mm]{30mm}{0.15mm}\,/Рылов И.П./
+     
+     
+    Проверила доцент кафедры ЭВМ \hfill  \rule[-0.5mm]{30mm}{0.15mm}\,/Баташев П.А./
+     
+    \vfill
+    \begin{center}
+        Киров\\
+        2026
+    \end{center}
+
+
+ \newpage\thispagestyle{empty}
+
+ \section*{Цель работы}
+ Освоить синтаксис построения процедур и функций, изучить способы передачи данных в подпрограммы, получить навыки организации минимального пользовательского интерфейса.
+
+
+
+ \section*{Задания}
+    
+ \begin{enumerate}
+    \item Реализовать программу вычисления площади фигуры, ограниченной кривой и осью OX (в положительной части по оси OY). Язык программирования и уравнение кривой определены в вариантах.(Pascal)
+    \item Вычисление определенного интеграла должно выполняться численно, с применением метода из варианта. (Левых прямоугольников)
+    \item Пределы интегрирования вводятся пользователем.
+    \item Взаимодействие с пользователем должно осуществляться посредством case-меню.
+    \item Требуется реализовать возможность оценки погрешности полученного результата.
+    \item Необходимо использовать процедуры и функции там, где это целесообразно (программа должна содержать минимум одну процедуру, одну функцию, один пример передачи данных в подпрограммы по ссылке, один пример передачи данных в подпрограммы по значению).
+
+    \end{enumerate}
+    \newpage
+    
+\section*{Задание.}
+
+\noindent\textbf{Исходный код:}\\[0.3cm]
+
+\begin{lstlisting}[language=pascal]
+
+{$mode objfpc}{$H+}
+program LabWork3;
+
+uses crt;
+
+const
+  N = 7;                                
+  Items: array[0..N - 1] of string = (
+    'Vvod predelov integrirovaniya',
+    'Vvod shaga integrirovaniya',
+    'Informatsiya o funktsii i korne',
+    'Chislennyy raschet',
+    'Tochnyy raschet',
+    'Raschet pogreshnosti',
+    'Vykhod');
+
+var
+  a, b, h, integral1, integral2: real;
+  limitsReady, stepReady, numericalReady, exactReady: boolean;
+  quit: boolean;
+  choice: integer;
+
+function FunctionY(x: real): real;
+begin
+  FunctionY := x * x * x + x * x - x + 10;
+end;
+
+function Primitive(x: real): real;
+begin
+  Primitive := x * x * x * x / 4 + x * x * x / 3 - x * x / 2 + 10 * x;
+end;
+
+
+function FindRoot: real;
+var
+  left, right, middle: real;
+  i: integer;
+begin
+  left := -10;
+  right := 0;
+  for i := 1 to 100 do
+  begin
+    middle := (left + right) / 2;
+    if FunctionY(left) * FunctionY(middle) <= 0 then
+      right := middle
+    else
+      left := middle;
+  end;
+  FindRoot := right;
+end;
+
+
+function LeftRect(lo, hi, step: real): real;
+var
+  i, cnt: integer;
+  w, s, y: real;
+begin
+  s := 0;
+  cnt := round((hi - lo) / step);
+  if cnt * step < (hi - lo) - 1e-12 then
+    cnt := cnt + 1;
+  if cnt < 1 then
+    cnt := 1;
+  w := (hi - lo) / cnt;
+  for i := 0 to cnt - 1 do
+  begin
+    y := FunctionY(lo + i * w);
+    if y < 0 then
+      y := 0;
+    s := s + y * w;
+  end;
+  LeftRect := s;
+end;
+
+
+function ReadReal(prompt: string; var v: real): boolean;
+var
+  s: string;
+  code: integer;
+begin
+  write(prompt);
+  readln(s);
+  val(s, v, code);
+  ReadReal := (code = 0);
+end;
+
+
+procedure Pause;
+var
+  k: char;
+begin
+  writeln;
+  write('Nazhmite BackSpace dlya vozvrata v menyu...');
+  repeat
+    k := ReadKey;
+    if k = #0 then
+    begin
+      ReadKey;
+      k := #1;
+    end;
+  until k = #8;
+end;
+
+
+
+procedure InputLimits(var lo, hi: real; var ok: boolean);
+var
+  x1, x2, root: real;
+begin
+  if not ReadReal('Vvedite nizhniy predel a: ', x1) then
+  begin
+    ok := false;
+    writeln('Oshibka: Neobkhodimo vvesti 2 chisla');
+    exit;
+  end;
+  if not ReadReal('Vvedite verkhniy predel b: ', x2) then
+  begin
+    ok := false;
+    writeln('Oshibka: Neobkhodimo vvesti 2 chisla');
+    exit;
+  end;
+
+  root := FindRoot;
+  if x1 < root then
+  begin
+    writeln('Levyy predel byl zamenen na ', root:0:6);
+    x1 := root;
+  end;
+
+  if x2 > x1 then
+  begin
+    lo := x1;
+    hi := x2;
+    ok := true;
+    writeln('a = ', lo:0:6);
+    writeln('b = ', hi:0:6);
+  end
+  else
+  begin
+    ok := false;
+    writeln('Oshibka: Nekorrektnye predely');
+  end;
+end;
+
+procedure InputStep;
+var
+  x: real;
+begin
+  numericalReady := false;
+  if not ReadReal('Vvedite shag h: ', x) then
+  begin
+    stepReady := false;
+    writeln('Oshibka: Neobkhodimo vvesti chislo');
+    exit;
+  end;
+  if x <= 0 then
+  begin
+    stepReady := false;
+    writeln('Oshibka: Shag dolzhen byt bolshe nulya');
+    exit;
+  end;
+  h := x;
+  stepReady := true;
+  writeln('h = ', h:0:6);
+  if limitsReady and (h > b - a) then
+    writeln('Preduprezhdenie: shag bolshe dliny otrezka, budet odin pryamougolnik');
+end;
+
+procedure ShowInfo;
+begin
+  writeln('Funktsiya: y = x^3 + x^2 - x + 10');
+  writeln('Koren: ', FindRoot:0:12);
+  writeln('Metod: levykh pryamougolnikov');
+  writeln('Pervoobraznaya: F(x) = x^4/4 + x^3/3 - x^2/2 + 10*x');
+end;
+
+procedure CalculateNumerical;
+begin
+  if not (limitsReady and stepReady) then
+  begin
+    writeln('Snachala vvedite predely i shag!');
+    exit;
+  end;
+  if (b - a) / h > 1000000 then
+  begin
+    writeln('Slishkom malenkiy shag!');
+    exit;
+  end;
+  integral2 := LeftRect(a, b, h);
+  numericalReady := true;
+  writeln('Chislennyy integral: ', integral2:0:12);
+end;
+
+procedure CalculateExact;
+begin
+  if not limitsReady then
+  begin
+    writeln('Snachala vvedite predely!');
+    exit;
+  end;
+  integral1 := Primitive(b) - Primitive(a);
+  exactReady := true;
+  writeln('Tochnyy integral: ', integral1:0:12);
+end;
+
+procedure ShowErrors(sEx, sNum: real);
+var
+  absErr: real;
+begin
+  absErr := abs(sEx - sNum);
+  writeln('Absolyutnaya pogreshnost: ', absErr:0:12);
+  if sEx <> 0 then
+    writeln('Otnositelnaya pogreshnost: ', absErr / abs(sEx) * 100:0:6, ' %')
+  else
+    writeln('Otnositelnuyu pogreshnost vychislit nelzya.');
+end;
+
+procedure CalculateError;
+begin
+  if not (numericalReady and exactReady) then
+  begin
+    writeln('Snachala vypolnite oba rascheta!');
+    exit;
+  end;
+  ShowErrors(integral1, integral2);
+end;
+
+procedure DrawMenu(cur: integer);
+var
+  i: integer;
+begin
+  ClrScr;
+  writeln;
+  writeln('<<<<< Menyu >>>>>');
+  for i := 0 to N - 1 do
+  begin
+    if i = cur then
+      write('->')
+    else
+      write('  ');
+    writeln(' ', i + 1, '. ', Items[i]);
+  end;
+  writeln;
+  writeln('===== Tekushchie parametry =====');
+  if limitsReady then
+    writeln('Predely: [', a:0:2, '; ', b:0:2, ']')
+  else
+    writeln('Predely: ne zadany');
+  if stepReady then
+    writeln('Shag: ', h:0:4)
+  else
+    writeln('Shag: ne zadan');
+end;
+
+
+function ChooseItem(start: integer): integer;
+var
+  cur: integer;
+  k: char;
+  done: boolean;
+begin
+  cur := start;
+  done := false;
+  repeat
+    DrawMenu(cur);
+    k := ReadKey;
+    case k of
+      #0: begin
+            k := ReadKey;
+            case k of
+              #72: cur := (cur + N - 1) mod N;  
+              #80: cur := (cur + 1) mod N;       
+            end;
+          end;
+      #13: done := true;                         
+    end;
+  until done;
+  ChooseItem := cur;
+end;
+
+begin
+  limitsReady := false;
+  stepReady := false;
+  numericalReady := false;
+  exactReady := false;
+  quit := false;
+  choice := 0;
+
+  repeat
+    choice := ChooseItem(choice);
+    ClrScr;
+    case choice of
+      0: begin
+           numericalReady := false;
+           exactReady := false;
+           InputLimits(a, b, limitsReady);
+         end;
+      1: InputStep;
+      2: ShowInfo;
+      3: CalculateNumerical;
+      4: CalculateExact;
+      5: CalculateError;
+      6: begin
+           quit := true;
+           writeln('Programma zavershena!');
+         end;
+    end;
+    if not quit then
+      Pause;
+  until quit;
+end.
+\end{lstlisting}
+
+\newpage
+\noindent\textbf{Схема алгоритма: Основная программа}\\[0.3cm]
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{1.1.png}
+\end{center}
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{1.2.png}
+\end{center}
+
+
+\newpage
+\noindent\textbf{Схема алгоритма: FunctionY }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{2.png}
+\end{center}
+
+\newpage
+\noindent\textbf{Схема алгоритма: Primitive }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{3.png}
+\end{center}
+
+\newpage
+\noindent\textbf{Схема алгоритма: FindRoot }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{4.png}
+\end{center}
+
+\newpage
+\noindent\textbf{Схема алгоритма: LeftRect }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{5.png}
+\end{center}
+
+\newpage
+\noindent\textbf{Схема алгоритма: ReadReal }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{6.png}
+\end{center}
+
+
+\newpage
+\noindent\textbf{Схема алгоритма: Pause }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{7.png}
+\end{center}
+
+\newpage
+\noindent\textbf{Схема алгоритма: InputLimits }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{8.1.png}
+\end{center}
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{8.2.png}
+\end{center}
+
+\newpage
+\noindent\textbf{Схема алгоритма: InputStep }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{9.png}
+\end{center}
+
+\newpage
+\noindent\textbf{Схема алгоритма: ShowInfo }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{10.png}
+\end{center}
+
+\newpage
+\noindent\textbf{Схема алгоритма: CalculateNumerical }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{11.png}
+\end{center}
+
+
+\newpage
+\noindent\textbf{Схема алгоритма: CalculateExact }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{12.png}
+\end{center}
+
+\newpage
+\noindent\textbf{Схема алгоритма: ShowErrors }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{13.png}
+\end{center}
+
+\newpage
+\noindent\textbf{Схема алгоритма: CalculateError }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{14.png}
+\end{center}
+
+\newpage
+\noindent\textbf{Схема алгоритма: DrawMenu }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{15.1.png}
+\end{center}
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{15.2.png}
+\end{center}
+
+\newpage
+\noindent\textbf{Схема алгоритма: ChooseItem }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{16.png}
+\end{center}
+
+\newpage
+\noindent\textbf{Схема алгоритма: ChooseItem }\\[0.3cm]
+
+\begin{center}
+    \includegraphics[width=\textwidth, height=0.9\textheight, keepaspectratio]{16.png}
+\end{center}
+
+
+
+\newpage
+\section*{Вывод}
+В ходе выполнения работы был освоен синтаксис объявления и вызова процедур и функций, изучены механизмы передачи параметров в подпрограммы и реализован минимальный пользовательский интерфейс. 
+
+
+\newpage
+\section*{Приложение А}
+\noindent\textbf{ Результаты работы программы }\\[0.3cm]
+\begin{figure}[htbp]
+    \centering
+    % --- Левый столбец (4 скриншота) ---
+    \begin{subfigure}[t]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Снимок экрана 2026-12-17 211710.png}
+        
+        \vspace{4mm}
+        \includegraphics[width=\linewidth]{Снимок экрана 2026-12-17 211801.png}
+        
+        \vspace{4mm}
+        \includegraphics[width=\linewidth]{Снимок экрана 2026-12-17 211832.png}
+        
+        \vspace{4mm}
+        \includegraphics[width=\linewidth]{Снимок экрана 2026-12-17 211844.png}
+    \end{subfigure}
+    \hfill
+    % --- Правый столбец (4 скриншота) ---
+    \begin{subfigure}[t]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Снимок экрана 2026-12-17 211853.png}
+        
+        \vspace{4mm}
+        \includegraphics[width=\linewidth]{Снимок экрана 2026-12-17 211905.png}
+        
+        \vspace{4mm}
+        \includegraphics[width=\linewidth]{Снимок экрана 2026-12-17 211914.png}
+        
+        \vspace{4mm}
+        \includegraphics[width=\linewidth]{Снимок экрана 2026-12-17 211929.png}
+    \end{subfigure}
+    
+    \caption{Скриншоты работы программы}
+    \label{fig:eight_screens}
+\end{figure}
+
+
+
+
+
+
+\end{document}
